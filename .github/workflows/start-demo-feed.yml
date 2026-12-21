@@ -37,3 +37,4 @@ jobs:
           if [[ "$gestart" > "$nieuw" ]]; then echo "niets nieuw"; exit 0; fi
           gh api -X POST "repos/$FEED/actions/workflows/kopie.yml/dispatches" -f ref=main
           echo "feed gestart"
+          
