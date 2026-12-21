@@ -1,0 +1,13 @@
+# Tijdelijke test: starten geplande runs op dit account? Na de test weer verwijderen.
+name: cron-test
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: date -u
