@@ -2,9 +2,15 @@
 # bodem of nieuwe meldingen staan. Alleen GitHub-aanroepen, geen code van de datalaag.
 # Geheim DEMO_FEED_TOKEN: fine-grained token, alleen avnav-rws-demo-feed, Actions lezen en schrijven.
 name: start de demo-feed bij nieuwe data
+# MOET ER WEER UIT, samen met de demo-feed en met het seintje van de dataserver (issuelijst, issue 20).
+# Start: het seintje repository_dispatch nieuwe-data dat de dataserver na elke publicatie stuurt, een push die
+# meldingen.json wijzigt, of met de hand. Een nieuwe bodem gaat mee met het volgende seintje. Geen cron.
 on:
-  schedule:
-    - cron: '*/9 * * * *'
+  repository_dispatch:
+    types: [nieuwe-data]
+  push:
+    branches: [main]
+    paths: [meldingen.json]
   workflow_dispatch:
 permissions:
   contents: read
