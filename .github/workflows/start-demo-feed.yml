@@ -1,0 +1,39 @@
+# Tijdelijk (demo): start de kopie naar de demo (avnav-rws-demo-feed) zodra hier nieuwe data, een nieuwe
+# bodem of nieuwe meldingen staan. Alleen GitHub-aanroepen, geen code van de datalaag.
+# Geheim DEMO_FEED_TOKEN: fine-grained token, alleen avnav-rws-demo-feed, Actions lezen en schrijven.
+name: start de demo-feed bij nieuwe data
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: start-demo-feed
+  cancel-in-progress: false
+jobs:
+  kijk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: nieuwer dan de laatste feed-run? dan starten
+        env:
+          GH_TOKEN: ${{ secrets.DEMO_FEED_TOKEN }}
+          HIER_TOKEN: ${{ github.token }}
+          HIER: ${{ github.repository }}
+          FEED: teesix/avnav-rws-demo-feed
+        run: |
+          set -euo pipefail
+          : "${GH_TOKEN:?geheim DEMO_FEED_TOKEN ontbreekt}"
+          # laatste wijziging hier: index van de data, bodemversies, meldingen (ISO-tijden, als tekst te vergelijken)
+          data=$(GH_TOKEN=$HIER_TOKEN gh api "repos/$HIER/releases/tags/data-wadden" --jq '.assets[] | select(.name == "wadden.json") | .updated_at')
+          bodem=$(GH_TOKEN=$HIER_TOKEN gh api "repos/$HIER/releases/tags/bodem-wadden" --jq '.assets[] | select(.name == "wadden-bodem-versies.json") | .updated_at')
+          meld=$(GH_TOKEN=$HIER_TOKEN gh api "repos/$HIER/commits?path=meldingen.json&per_page=1" --jq '.[0].commit.committer.date')
+          nieuw=$(printf '%s\n' "$data" "$bodem" "$meld" | sort | tail -1)
+          # laatste run van de feed (elke aanleiding)
+          read -r gestart status < <(gh api "repos/$FEED/actions/runs?per_page=1" --jq '.workflow_runs[0] | "\(.created_at) \(.status)"')
+          echo "nieuwste hier: $nieuw (data $data, bodem $bodem, meldingen $meld); laatste feed-run: $gestart ($status)"
+          if [ "$status" != "completed" ]; then echo "feed loopt al"; exit 0; fi
+          if [[ "$gestart" > "$nieuw" ]]; then echo "niets nieuw"; exit 0; fi
+          gh api -X POST "repos/$FEED/actions/workflows/kopie.yml/dispatches" -f ref=main
+          echo "feed gestart"
